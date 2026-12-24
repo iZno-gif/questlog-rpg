@@ -1015,6 +1015,56 @@
       document.getElementById('syncUrlInput').value = '';
       saveState(); renderAll(); showToast('Disconnected.');
     }
+    function fetchJsonp(url, timeoutMs = 15000) {
+      return new Promise((resolve, reject) => {
+        const cbName = '__gtCb_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
+        let script = null;
+        let timer = null;
+        let settled = false;
+
+        const cleanup = () => {
+          if (timer) { clearTimeout(timer); timer = null; }
+          try { delete window[cbName]; } catch { window[cbName] = undefined; }
+          if (script && script.parentNode) script.parentNode.removeChild(script);
+        };
+
+        let requestUrl;
+        try {
+          const parsed = new URL(url);
+          parsed.searchParams.set('callback', cbName);
+          parsed.searchParams.set('_', Date.now());
+          requestUrl = parsed.toString();
+        } catch (err) {
+          return reject(err);
+        }
+
+        window[cbName] = (data) => {
+          if (settled) return;
+          settled = true;
+          cleanup();
+          resolve(data);
+        };
+
+        script = document.createElement('script');
+        script.async = true;
+        script.src = requestUrl;
+        script.onerror = () => {
+          if (settled) return;
+          settled = true;
+          cleanup();
+          reject(new Error('JSONP request failed'));
+        };
+
+        timer = setTimeout(() => {
+          if (settled) return;
+          settled = true;
+          cleanup();
+          reject(new Error('JSONP request timed out'));
+        }, timeoutMs);
+
+        document.head.appendChild(script);
+      });
+    }
     async function syncFromGoogleTasks() {
       if (!state.sync.url) return showToast('Paste your /exec Web App URL first!');
       const btn = document.getElementById('syncNowBtn');
@@ -1022,9 +1072,15 @@
       btn.disabled = true; btn.innerHTML = `<span class="spinner"></span> SYNCING`;
       state.sync.status = 'SYNCING'; renderAll();
       try {
-        const res = await fetch(state.sync.url, { method: 'GET', redirect: 'follow' });
-        const data = await res.json();
-        if (!data.ok) throw new Error(data.error || 'Sync failed');
+        let data;
+        try {
+          data = await fetchJsonp(state.sync.url);
+        } catch (jsonpErr) {
+          // Fallback to fetch if Apps Script endpoint does not support JSONP callback
+          const res = await fetch(state.sync.url, { method: 'GET', redirect: 'follow' });
+          data = await res.json();
+        }
+        if (!data || !data.ok) throw new Error((data && data.error) || 'Sync failed');
         const lists = data.lists || {};
         let added = 0;
         Object.keys(lists).forEach(listName => {
