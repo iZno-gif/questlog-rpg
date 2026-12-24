@@ -1035,14 +1035,14 @@
           parsed.searchParams.set('_', Date.now());
           requestUrl = parsed.toString();
         } catch (err) {
-          return reject(err);
+          return reject(new Error('Invalid /exec URL'));
         }
 
-        window[cbName] = (data) => {
+        window[cbName] = (payload) => {
           if (settled) return;
           settled = true;
           cleanup();
-          resolve(data);
+          resolve(payload);
         };
 
         script = document.createElement('script');
@@ -1052,14 +1052,14 @@
           if (settled) return;
           settled = true;
           cleanup();
-          reject(new Error('JSONP request failed'));
+          reject(new Error('Blocked by browser or bad /exec URL'));
         };
 
         timer = setTimeout(() => {
           if (settled) return;
           settled = true;
           cleanup();
-          reject(new Error('JSONP request timed out'));
+          reject(new Error('JSONP timeout — check deployment access & Code.gs'));
         }, timeoutMs);
 
         document.head.appendChild(script);
@@ -1076,9 +1076,13 @@
         try {
           data = await fetchJsonp(state.sync.url);
         } catch (jsonpErr) {
-          // Fallback to fetch if Apps Script endpoint does not support JSONP callback
-          const res = await fetch(state.sync.url, { method: 'GET', redirect: 'follow' });
-          data = await res.json();
+          // Fallback to fetch only if Apps Script does not support JSONP callback
+          try {
+            const res = await fetch(state.sync.url, { method: 'GET', redirect: 'follow' });
+            data = await res.json();
+          } catch {
+            throw jsonpErr;
+          }
         }
         if (!data || !data.ok) throw new Error((data && data.error) || 'Sync failed');
         const lists = data.lists || {};
@@ -1100,7 +1104,8 @@
         state.sync.lastSynced = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
         saveState(); renderAll(); showToast(`Synced! ${added} new task(s) pulled.`);
       } catch (e) {
-        state.sync.status = 'ERROR'; saveState(); renderAll(); showToast('Sync failed. Check URL & deployment access.');
+        state.sync.status = 'ERROR'; saveState(); renderAll();
+        showToast('Sync error: ' + (e && e.message ? e.message : 'Check URL & access'));
       } finally {
         btn.disabled = false; btn.innerHTML = old;
       }
