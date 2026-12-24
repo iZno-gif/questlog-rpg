@@ -1,0 +1,1386 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>QuestLog 16-Bit — RPG Productivity Dashboard</title>
+  <!-- Google Fonts: Press Start 2P + Space Grotesk -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --bg: #fdf6e3;
+      --surface: #ffffff;
+      --ink: #111111;
+      --lime: #a3e635;
+      --amber: #facc15;
+      --coral: #fb7185;
+      --sky: #38bdf8;
+      --purple: #c084fc;
+      --danger-bg: #ffe4e6;
+      --shadow: 4px 4px 0 #111111;
+      --shadow-sm: 2px 2px 0 #111111;
+      --border: 3px solid #111111;
+      --border-sm: 2px solid #111111;
+      --font-pixel: 'Press Start 2P', monospace;
+      --font-body: 'Space Grotesk', system-ui, -apple-system, sans-serif;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: #1a1a1a;
+      font-family: var(--font-body);
+      color: var(--ink);
+      min-height: 100vh;
+    }
+
+    .app-shell {
+      max-width: 480px;
+      margin: 0 auto;
+      min-height: 100vh;
+      background-color: var(--bg);
+      background-image: radial-gradient(rgba(17, 17, 17, 0.14) 1.5px, transparent 1.5px);
+      background-size: 16px 16px;
+      position: relative;
+      padding-bottom: 92px;
+      border-left: var(--border);
+      border-right: var(--border);
+      overflow-x: hidden;
+    }
+
+    @media (max-width: 480px) {
+      .app-shell { border-left: none; border-right: none; }
+    }
+
+    /* Typography helpers */
+    .text-xs { font-size: 11px; }
+    .text-sm { font-size: 13px; }
+    .text-px-xs { font-family: var(--font-pixel); font-size: 7.5px; line-height: 1.45; }
+    .text-px-sm { font-family: var(--font-pixel); font-size: 9.5px; line-height: 1.45; }
+    .text-px-md { font-family: var(--font-pixel); font-size: 12px; line-height: 1.45; }
+
+    /* Neo-brutalist cards & buttons */
+    .card {
+      background: var(--surface);
+      border: var(--border);
+      box-shadow: var(--shadow);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 16px;
+    }
+
+    .card-amber { background: var(--amber); }
+    .card-purple { background: var(--purple); }
+    .card-danger { background: var(--danger-bg); }
+
+    .btn {
+      font-family: var(--font-pixel);
+      font-size: 7.5px;
+      padding: 10px 10px;
+      border: var(--border-sm);
+      box-shadow: var(--shadow-sm);
+      border-radius: 10px;
+      background: var(--surface);
+      color: var(--ink);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.08s ease, box-shadow 0.08s ease;
+      text-transform: uppercase;
+      user-select: none;
+    }
+
+    .btn:active { transform: translate(2px, 2px); box-shadow: 0 0 0 #111; }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-lime { background: var(--lime); }
+    .btn-amber { background: var(--amber); }
+    .btn-coral { background: var(--coral); }
+    .btn-sky { background: var(--sky); }
+    .btn-purple { background: var(--purple); }
+    .btn-dark { background: #111; color: #fff; }
+    .btn-block { width: 100%; }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-family: var(--font-pixel);
+      font-size: 6.5px;
+      padding: 4px 7px;
+      border: var(--border-sm);
+      border-radius: 999px;
+      background: var(--surface);
+      white-space: nowrap;
+    }
+
+    /* Fixed Top Hero Status Bar */
+    .hero-bar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: var(--bg);
+      border-bottom: var(--border);
+      padding: 10px 12px;
+      box-shadow: 0 3px 0 rgba(17, 17, 17, 0.12);
+    }
+
+    .hero-top-row { display: flex; align-items: center; gap: 10px; }
+
+    .avatar-box {
+      width: 54px;
+      height: 54px;
+      min-width: 54px;
+      border: var(--border);
+      border-radius: 12px;
+      box-shadow: var(--shadow-sm);
+      background: var(--amber);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      cursor: pointer;
+    }
+
+    .avatar-box img, .avatar-box svg {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      image-rendering: pixelated;
+    }
+
+    .hero-meta { flex: 1; min-width: 0; }
+    .hero-name-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 3px; }
+    .hero-name-btn { background: none; border: none; padding: 0; cursor: pointer; display: flex; align-items: center; gap: 6px; text-align: left; min-width: 0; }
+    .hero-name-text { font-family: var(--font-pixel); font-size: 9.5px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .icon-btn {
+      width: 30px;
+      height: 30px;
+      min-width: 30px;
+      background: var(--surface);
+      border: var(--border-sm);
+      border-radius: 8px;
+      box-shadow: var(--shadow-sm);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 13px;
+    }
+
+    .bar-wrap { width: 100%; height: 11px; background: #e8dfc8; border: var(--border-sm); border-radius: 999px; overflow: hidden; }
+    .bar-fill { height: 100%; transition: width 0.25s ease; border-right: 2px solid #111; }
+    .bars-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 4px; }
+    .bar-label { display: flex; justify-content: space-between; font-family: var(--font-pixel); font-size: 6.5px; margin-bottom: 2px; }
+    .hero-stats-strip { display: flex; align-items: center; justify-content: space-between; gap: 5px; margin-top: 8px; flex-wrap: wrap; }
+
+    /* Main Content */
+    .main-content { padding: 14px 12px; }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+    .section-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+
+    /* Focus Engine */
+    .streak-banner { background: var(--amber); border: var(--border-sm); border-radius: 10px; padding: 9px 10px; margin-bottom: 10px; box-shadow: var(--shadow-sm); }
+    .pip-row { display: flex; gap: 6px; margin-top: 7px; align-items: center; }
+    .pip { flex: 1; height: 13px; border: var(--border-sm); border-radius: 4px; background: var(--surface); }
+    .pip.filled { background: var(--lime); }
+
+    .timer-display {
+      font-family: var(--font-pixel);
+      font-size: 28px;
+      text-align: center;
+      padding: 12px 6px;
+      background: #111;
+      color: var(--lime);
+      border-radius: 12px;
+      border: var(--border);
+      letter-spacing: 2px;
+      margin: 10px 0;
+    }
+
+    .tag-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 8px; }
+    .tag-btn { font-family: var(--font-pixel); font-size: 7px; padding: 8px 4px; border: var(--border-sm); border-radius: 8px; background: var(--surface); cursor: pointer; }
+    .tag-btn.active { background: var(--sky); box-shadow: var(--shadow-sm); }
+    .timer-controls { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 6px; }
+    .demo-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; }
+
+    /* Rows */
+    .item-row { display: flex; align-items: flex-start; gap: 10px; padding: 10px; background: var(--bg); border: var(--border-sm); border-radius: 10px; margin-bottom: 8px; box-shadow: var(--shadow-sm); }
+    .item-row.done { opacity: 0.65; background: #e8f5c8; }
+    .item-row.done .item-title { text-decoration: line-through; }
+
+    .check-btn { width: 28px; height: 28px; min-width: 28px; border: var(--border-sm); border-radius: 8px; background: var(--surface); display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 16px; cursor: pointer; box-shadow: 1px 1px 0 #111; }
+    .check-btn.checked { background: var(--lime); }
+    .item-body { flex: 1; min-width: 0; }
+    .item-title { font-weight: 700; font-size: 14px; line-height: 1.25; margin-bottom: 4px; word-break: break-word; }
+    .item-badges { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+    .del-btn { width: 26px; height: 26px; min-width: 26px; border: var(--border-sm); border-radius: 7px; background: var(--coral); color: #111; font-weight: 900; font-size: 14px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+    .temptation-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; width: 100%; }
+
+    /* Chest */
+    .chest-row { display: flex; align-items: center; gap: 12px; }
+    .chest-icon { width: 58px; height: 58px; min-width: 58px; border: var(--border); border-radius: 12px; background: var(--amber); display: flex; align-items: center; justify-content: center; font-size: 28px; box-shadow: var(--shadow-sm); }
+    .chest-ready { animation: chestBounce 1s infinite; }
+    @keyframes chestBounce {
+      0%, 100% { transform: translateY(0) rotate(0deg); }
+      25% { transform: translateY(-4px) rotate(-4deg); }
+      75% { transform: translateY(-4px) rotate(4deg); }
+    }
+
+    /* Bosses */
+    .boss-header { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+    .boss-sprite { width: 54px; height: 54px; min-width: 54px; border: var(--border); border-radius: 12px; background: var(--surface); display: flex; align-items: center; justify-content: center; box-shadow: var(--shadow-sm); }
+
+    /* Bottom Nav */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 480px;
+      background: var(--surface);
+      border-top: var(--border);
+      border-left: var(--border);
+      border-right: var(--border);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      padding: 8px 10px 12px;
+      z-index: 45;
+    }
+    @media (max-width: 480px) { .bottom-nav { border-left: none; border-right: none; } }
+
+    .nav-btn { font-family: var(--font-pixel); font-size: 7px; padding: 10px 4px; border: var(--border-sm); border-radius: 10px; background: var(--bg); cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+    .nav-btn.active { background: var(--amber); box-shadow: var(--shadow-sm); }
+
+    /* Modals & Drawer */
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.65); z-index: 100; display: none; align-items: center; justify-content: center; padding: 14px; }
+    .modal-backdrop.open { display: flex; }
+    .modal { width: 100%; max-width: 430px; max-height: 90vh; overflow-y: auto; background: var(--bg); border: var(--border); border-radius: 16px; box-shadow: 6px 6px 0 #111; padding: 16px; }
+
+    .drawer-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 110; display: none; justify-content: flex-end; }
+    .drawer-backdrop.open { display: flex; }
+    .drawer { width: 100%; max-width: 390px; height: 100%; background: var(--bg); border-left: var(--border); padding: 16px; overflow-y: auto; box-shadow: -4px 0 0 #111; }
+
+    .field { margin-bottom: 12px; }
+    .field label { display: block; font-family: var(--font-pixel); font-size: 7px; margin-bottom: 5px; }
+    .input, .select, .textarea { width: 100%; padding: 10px; border: var(--border-sm); border-radius: 8px; background: var(--surface); font-family: var(--font-body); font-size: 14px; font-weight: 600; color: var(--ink); }
+
+    .avatar-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
+    .avatar-opt { border: var(--border-sm); border-radius: 10px; padding: 8px 4px; background: var(--surface); display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; }
+    .avatar-opt.selected { background: var(--lime); box-shadow: var(--shadow-sm); }
+
+    .chip-row { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+    .day-chip { font-family: var(--font-pixel); font-size: 7px; padding: 8px 2px; border: var(--border-sm); border-radius: 6px; background: var(--surface); cursor: pointer; text-align: center; }
+    .day-chip.selected { background: var(--sky); }
+
+    /* FX */
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-8px); }
+      40% { transform: translateX(8px); }
+      60% { transform: translateX(-5px); }
+      80% { transform: translateX(5px); }
+    }
+    .shake { animation: shake 0.35s ease; }
+
+    .floater { position: fixed; z-index: 9999; pointer-events: none; font-family: var(--font-pixel); font-size: 10px; padding: 5px 8px; border: 2px solid #111; border-radius: 8px; box-shadow: 2px 2px 0 #111; animation: floatUp 1s ease forwards; }
+    @keyframes floatUp { 0% { opacity: 1; transform: translateY(0) scale(1); } 100% { opacity: 0; transform: translateY(-48px) scale(1.08); } }
+
+    .toast { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 9998; background: #111; color: var(--amber); font-family: var(--font-pixel); font-size: 8px; padding: 10px 14px; border: 2px solid var(--amber); border-radius: 10px; box-shadow: 3px 3px 0 rgba(0,0,0,0.4); display: none; max-width: 90%; text-align: center; line-height: 1.4; }
+    .toast.show { display: block; }
+
+    .spinner { display: inline-block; width: 10px; height: 10px; border: 2px solid #111; border-top-color: transparent; border-radius: 50%; animation: spin 0.7s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+  <div class="app-shell" id="appShell">
+
+    <!-- 1. FIXED TOP HERO STATUS BAR -->
+    <header class="hero-bar">
+      <div class="hero-top-row">
+        <div class="avatar-box" onclick="openHeroModal()" title="Edit Hero">
+          <div id="heroAvatarDisplay" style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;"></div>
+        </div>
+
+        <div class="hero-meta">
+          <div class="hero-name-row">
+            <button class="hero-name-btn" onclick="openHeroModal()">
+              <span class="hero-name-text" id="heroNameDisplay">HERO</span>
+              <span class="pill" style="background:var(--amber);">LV <span id="heroLevelDisplay">1</span></span>
+            </button>
+            <div style="display:flex;gap:5px;">
+              <button class="icon-btn" onclick="openHeroModal()" aria-label="Edit Hero" title="Edit Hero">✎</button>
+              <button class="icon-btn" style="background:var(--sky);" onclick="openSyncDrawer()" aria-label="Google Tasks Sync" title="Google Tasks Sync">⚙</button>
+            </div>
+          </div>
+          <div class="text-xs" style="font-weight:700;opacity:0.75;margin-bottom:2px;" id="heroTitleDisplay">Novice Adventurer</div>
+
+          <div class="bars-grid">
+            <div>
+              <div class="bar-label"><span>HP</span><span id="hpText">100/100</span></div>
+              <div class="bar-wrap"><div class="bar-fill" id="hpBar" style="width:100%;background:var(--coral);"></div></div>
+            </div>
+            <div>
+              <div class="bar-label"><span>XP</span><span id="xpText">0/100</span></div>
+              <div class="bar-wrap"><div class="bar-fill" id="xpBar" style="width:0%;background:var(--amber);"></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hero-stats-strip">
+        <span class="pill" style="background:var(--amber);">🪙 <span id="goldDisplay">100</span>G</span>
+        <span class="pill" style="background:var(--lime);">🔥 <span id="streakDisplay">0</span>D</span>
+        <span class="pill" style="background:var(--sky);" id="shieldDisplay" title="Streak Freeze Shields">🛡 1/2</span>
+        <span class="pill" id="syncStatusPill" onclick="openSyncDrawer()" style="cursor:pointer;background:#eee;">OFFLINE</span>
+      </div>
+    </header>
+
+    <!-- MAIN CONTENT -->
+    <main class="main-content">
+
+      <!-- TAB 1: DASHBOARD -->
+      <section id="tab-dashboard" class="tab-panel active">
+
+        <!-- Progressive Focus Engine -->
+        <div class="card">
+          <div class="section-head">
+            <span class="text-px-sm">⏱ FOCUS ENGINE</span>
+            <span class="pill" style="background:var(--purple);" id="focusTierBadge">TIER 1 · 4H 00M</span>
+          </div>
+
+          <div class="streak-banner">
+            <div class="text-xs" style="font-weight:700;" id="focusMilestoneText">
+              5-Day Streak at 4h 00m → Level Up to 4h 20m (+250 XP &amp; 1.25x Gold!)
+            </div>
+            <div class="pip-row" id="focusPipRow"></div>
+          </div>
+
+          <div class="bar-label" style="margin-bottom:4px;">
+            <span id="focusTodayLabel">TODAY: 0h 00m / 4h 00m</span>
+            <span id="focusPctLabel">0%</span>
+          </div>
+          <div class="bar-wrap" style="height:14px;">
+            <div class="bar-fill" id="focusProgressBar" style="width:0%;background:var(--lime);"></div>
+          </div>
+
+          <div class="timer-display" id="timerDisplay">25:00</div>
+
+          <div class="tag-row">
+            <button class="tag-btn active" data-tag="Study" onclick="setFocusTag('Study')">STUDY</button>
+            <button class="tag-btn" data-tag="HTB Lab" onclick="setFocusTag('HTB Lab')">HTB LAB</button>
+            <button class="tag-btn" data-tag="Work" onclick="setFocusTag('Work')">WORK</button>
+          </div>
+
+          <div style="display:flex;gap:6px;margin-bottom:8px;">
+            <button class="btn btn-amber" style="flex:1;" id="mode25Btn" onclick="setPomodoroMode(25)">25/5</button>
+            <button class="btn" style="flex:1;" id="mode50Btn" onclick="setPomodoroMode(50)">50/10</button>
+          </div>
+
+          <div class="timer-controls">
+            <button class="btn btn-lime" id="timerToggleBtn" onclick="toggleTimer()">START</button>
+            <button class="btn" onclick="resetTimer()">RESET</button>
+            <button class="btn btn-sky" onclick="completePomodoroBlock()">FINISH</button>
+          </div>
+
+          <div class="demo-row">
+            <button class="btn btn-purple" onclick="addFocusMinutes(25)">+25M DEMO</button>
+            <button class="btn btn-amber" onclick="addFocusMinutes(60)">+1H DEMO</button>
+          </div>
+        </div>
+
+        <!-- Daily Mystery Chest -->
+        <div class="card card-purple">
+          <div class="chest-row">
+            <div class="chest-icon" id="chestIcon">🎁</div>
+            <div style="flex:1;min-width:0;">
+              <div class="text-px-xs" style="margin-bottom:4px;">DAILY MYSTERY CHEST</div>
+              <div class="text-xs" style="font-weight:700;margin-bottom:8px;" id="chestStatusText">
+                Clear active habits &amp; focus target to unlock loot!
+              </div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <button class="btn btn-amber" id="openChestBtn" onclick="openMysteryChest()">OPEN CHEST</button>
+                <button class="btn" id="demoChestBtn" onclick="openMysteryChest(true)">DEMO OPEN</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Active Quests -->
+        <div class="card">
+          <div class="section-head">
+            <span class="text-px-sm">⚔ ACTIVE QUESTS</span>
+            <button class="btn btn-lime" onclick="openQuestModal()">+ NEW QUEST</button>
+          </div>
+          <div id="questList"></div>
+        </div>
+
+        <!-- Daily Habits -->
+        <div class="card">
+          <div class="section-head">
+            <span class="text-px-sm">🌱 DAILY HABITS</span>
+            <button class="btn btn-sky" onclick="openHabitModal()">+ ADD HABIT</button>
+          </div>
+          <div id="habitList"></div>
+        </div>
+
+        <!-- Temptations / Distracting Habits -->
+        <div class="card card-danger">
+          <div class="section-head">
+            <span class="text-px-sm" style="color:#9f1239;">⚠ TEMPTATIONS</span>
+            <button class="btn btn-coral" onclick="openDistractionModal()">+ ADD DISTRACTION</button>
+          </div>
+          <div class="text-xs" style="font-weight:600;margin-bottom:10px;opacity:0.85;">
+            Resist distractions to build willpower. Slip and lose XP &amp; Gold!
+          </div>
+          <div id="distractionList"></div>
+        </div>
+
+      </section>
+
+      <!-- TAB 2: UNIFIED MAP -->
+      <section id="tab-map" class="tab-panel">
+        <div class="card card-amber">
+          <div class="text-px-sm" style="margin-bottom:4px;">🗺 UNIFIED BOSS ARENA</div>
+          <div class="text-xs" style="font-weight:700;">
+            All active bosses stacked on one screen. Complete linked quests &amp; habits to deal automatic damage!
+          </div>
+        </div>
+        <div id="bossList"></div>
+      </section>
+
+      <!-- TAB 3: ARMORY -->
+      <section id="tab-armory" class="tab-panel">
+        <div class="card">
+          <div class="text-px-sm" style="margin-bottom:10px;">📊 SKILL TREES</div>
+          <div id="skillTreeList"></div>
+        </div>
+
+        <div class="card card-purple">
+          <div class="section-head">
+            <span class="text-px-sm">🛡 LOOT &amp; SHIELDS</span>
+            <span class="pill" style="background:var(--sky);" id="armoryShieldBadge">1 / 2 HELD</span>
+          </div>
+          <div class="text-xs" style="font-weight:600;margin-bottom:10px;">
+            Earn 1 Streak Freeze Shield every 7-day streak (max 2). Use one to protect your streak on travel or hectic shift days.
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+            <button class="btn btn-amber" onclick="useShield()">USE SHIELD</button>
+            <button class="btn btn-lime" onclick="addDemoShield()">+1 DEMO</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="text-px-sm" style="margin-bottom:10px;">💾 BACKUP &amp; RESTORE</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px;">
+            <button class="btn btn-lime" onclick="exportBackup()">EXPORT JSON</button>
+            <label class="btn btn-sky" style="margin:0;">
+              IMPORT JSON
+              <input type="file" accept=".json,application/json" style="display:none;" onchange="importBackup(event)" />
+            </label>
+          </div>
+          <button class="btn btn-coral btn-block" onclick="openModal('resetModal')">RESET ALL DATA</button>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- FIXED BOTTOM NAVIGATION -->
+    <nav class="bottom-nav">
+      <button class="nav-btn active" id="nav-dashboard" onclick="switchTab('dashboard')">
+        <span style="font-size:16px;">🏠</span>
+        <span>DASHBOARD</span>
+      </button>
+      <button class="nav-btn" id="nav-map" onclick="switchTab('map')">
+        <span style="font-size:16px;">🗺</span>
+        <span>MAP</span>
+      </button>
+      <button class="nav-btn" id="nav-armory" onclick="switchTab('armory')">
+        <span style="font-size:16px;">🛡</span>
+        <span>ARMORY</span>
+      </button>
+    </nav>
+
+  </div>
+
+  <!-- TOAST -->
+  <div class="toast" id="toast"></div>
+
+  <!-- ================= GOOGLE TASKS SYNC DRAWER ================= -->
+  <div class="drawer-backdrop" id="syncDrawer" onclick="if(event.target===this) closeSyncDrawer()">
+    <div class="drawer">
+      <div class="section-head">
+        <span class="text-px-sm">⚙ GOOGLE TASKS SYNC</span>
+        <button class="btn btn-coral" onclick="closeSyncDrawer()">×</button>
+      </div>
+
+      <div class="card" style="background:var(--surface);">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <span class="text-px-xs">STATUS</span>
+          <span class="pill" id="drawerSyncBadge">OFFLINE</span>
+        </div>
+        <div class="text-xs" style="font-weight:700;" id="drawerLastSynced">Last synced: Never</div>
+      </div>
+
+      <div class="field">
+        <label>APPS SCRIPT WEB APP URL (/exec)</label>
+        <input type="url" id="syncUrlInput" class="input" placeholder="https://script.google.com/macros/s/.../exec" />
+        <div class="text-xs" style="opacity:0.75;margin-top:4px;font-weight:600;">
+          Saved locally in your browser's localStorage only. Never hardcoded.
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
+        <button class="btn btn-dark" onclick="saveSyncUrl()">SAVE URL</button>
+        <button class="btn btn-lime" id="syncNowBtn" onclick="syncFromGoogleTasks()">SYNC NOW</button>
+      </div>
+
+      <button class="btn btn-coral btn-block" onclick="disconnectSync()">DISCONNECT</button>
+
+      <div class="card card-amber" style="margin-top:16px;">
+        <div class="text-px-xs" style="margin-bottom:6px;">FOCUS TARGET SETTING</div>
+        <div class="field" style="margin-bottom:8px;">
+          <label>DAILY TARGET (MINUTES)</label>
+          <input type="number" id="focusTargetInput" class="input" min="20" step="20" value="240" />
+        </div>
+        <button class="btn btn-dark btn-block" onclick="saveFocusTarget()">UPDATE TARGET</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MODALS ================= -->
+
+  <!-- Edit Hero Modal -->
+  <div class="modal-backdrop" id="heroModal">
+    <div class="modal">
+      <div class="section-head">
+        <span class="text-px-sm">✎ EDIT HERO</span>
+        <button class="btn btn-coral" onclick="closeModal('heroModal')">×</button>
+      </div>
+      <div class="field">
+        <label>HERO NAME</label>
+        <input type="text" id="editHeroName" class="input" maxlength="20" />
+      </div>
+      <div class="field">
+        <label>HERO TITLE</label>
+        <input type="text" id="editHeroTitle" class="input" maxlength="28" />
+      </div>
+      <div class="field">
+        <label>16-BIT SVG AVATAR</label>
+        <div class="avatar-grid" id="avatarPickerGrid"></div>
+      </div>
+      <div class="field">
+        <label>OR UPLOAD CUSTOM IMAGE</label>
+        <input type="file" accept="image/*" class="input" onchange="handleAvatarUpload(event)" />
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <button class="btn" onclick="clearCustomAvatar()">USE SVG</button>
+        <button class="btn btn-lime" onclick="saveHeroProfile()">SAVE HERO</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- New Quest Modal -->
+  <div class="modal-backdrop" id="questModal">
+    <div class="modal">
+      <div class="section-head">
+        <span class="text-px-sm">+ NEW QUEST</span>
+        <button class="btn btn-coral" onclick="closeModal('questModal')">×</button>
+      </div>
+      <div class="field">
+        <label>QUEST TITLE</label>
+        <input type="text" id="qTitle" class="input" placeholder="e.g. Finish CCSP Chapter 14" />
+      </div>
+      <div class="field">
+        <label>LIST</label>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <button type="button" class="btn btn-sky" id="qListMyBtn" onclick="selectQuestList('My List')">MY LIST</button>
+          <button type="button" class="btn" id="qListWorkBtn" onclick="selectQuestList('Work')">WORK</button>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <div class="field">
+          <label>XP REWARD</label>
+          <input type="number" id="qXp" class="input" value="60" min="5" />
+        </div>
+        <div class="field">
+          <label>GOLD REWARD</label>
+          <input type="number" id="qGold" class="input" value="25" min="1" />
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <div class="field">
+          <label>STAT TAG</label>
+          <select id="qStat" class="select">
+            <option value="knowledge">Knowledge</option>
+            <option value="strength">Strength</option>
+            <option value="focus">Focus</option>
+            <option value="consistency">Consistency</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>BOSS DMG</label>
+          <input type="number" id="qBossDmg" class="input" value="100" min="0" />
+        </div>
+      </div>
+      <button class="btn btn-lime btn-block" onclick="createQuest()">CREATE QUEST</button>
+    </div>
+  </div>
+
+  <!-- Add Habit Modal -->
+  <div class="modal-backdrop" id="habitModal">
+    <div class="modal">
+      <div class="section-head">
+        <span class="text-px-sm">+ ADD HABIT</span>
+        <button class="btn btn-coral" onclick="closeModal('habitModal')">×</button>
+      </div>
+      <div class="field">
+        <label>HABIT NAME</label>
+        <input type="text" id="hName" class="input" placeholder="e.g. Morning Stretch" />
+      </div>
+      <div class="field">
+        <label>FLEXIBLE FREQUENCY</label>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px;">
+          <button type="button" class="btn btn-sky" id="freqDailyBtn" onclick="setHabitFreqType('daily')">DAILY</button>
+          <button type="button" class="btn" id="freqXBtn" onclick="setHabitFreqType('x_per_week')">X/WK</button>
+          <button type="button" class="btn" id="freqSpecBtn" onclick="setHabitFreqType('specific')">DAYS</button>
+        </div>
+        <div id="freqXBox" style="display:none;align-items:center;justify-content:center;gap:12px;background:var(--surface);border:var(--border-sm);border-radius:8px;padding:8px;">
+          <button type="button" class="btn" onclick="stepXPerWeek(-1)">-</button>
+          <span class="text-px-sm"><span id="xPerWeekVal">3</span> DAYS / WK</span>
+          <button type="button" class="btn" onclick="stepXPerWeek(1)">+</button>
+        </div>
+        <div id="freqSpecBox" style="display:none;">
+          <div class="chip-row" id="dayChipRow"></div>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;">
+        <div class="field">
+          <label>STAT</label>
+          <select id="hStat" class="select">
+            <option value="strength">Strength</option>
+            <option value="knowledge">Knowledge</option>
+            <option value="focus">Focus</option>
+            <option value="consistency">Consistency</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>XP</label>
+          <input type="number" id="hXp" class="input" value="25" min="5" />
+        </div>
+        <div class="field">
+          <label>GOLD</label>
+          <input type="number" id="hGold" class="input" value="10" min="1" />
+        </div>
+      </div>
+      <button class="btn btn-lime btn-block" onclick="createHabit()">ADD HABIT</button>
+    </div>
+  </div>
+
+  <!-- Add Distraction Modal -->
+  <div class="modal-backdrop" id="distractionModal">
+    <div class="modal">
+      <div class="section-head">
+        <span class="text-px-sm" style="color:#9f1239;">+ ADD DISTRACTION</span>
+        <button class="btn btn-coral" onclick="closeModal('distractionModal')">×</button>
+      </div>
+      <div class="field">
+        <label>DISTRACTION NAME</label>
+        <input type="text" id="dName" class="input" placeholder="e.g. Unplanned YouTube binge" />
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <div class="field">
+          <label>XP PENALTY</label>
+          <input type="number" id="dXp" class="input" value="25" min="5" />
+        </div>
+        <div class="field">
+          <label>GOLD PENALTY</label>
+          <input type="number" id="dGold" class="input" value="15" min="1" />
+        </div>
+      </div>
+      <button class="btn btn-coral btn-block" onclick="createDistraction()">SAVE DISTRACTION</button>
+    </div>
+  </div>
+
+  <!-- Chest Loot Modal -->
+  <div class="modal-backdrop" id="chestModal">
+    <div class="modal" style="text-align:center;">
+      <div style="font-size:50px;margin-bottom:8px;">🎉</div>
+      <div class="text-px-md" style="margin-bottom:8px;">LOOT UNLOCKED!</div>
+      <div id="chestLootText" style="font-weight:700;font-size:15px;margin-bottom:14px;"></div>
+      <button class="btn btn-lime btn-block" onclick="closeModal('chestModal')">COLLECT!</button>
+    </div>
+  </div>
+
+  <!-- Reset Confirm Modal -->
+  <div class="modal-backdrop" id="resetModal">
+    <div class="modal" style="text-align:center;">
+      <div class="text-px-sm" style="color:#9f1239;margin-bottom:10px;">RESET ALL DATA?</div>
+      <div class="text-sm" style="font-weight:600;margin-bottom:14px;">
+        Wipes all local progress, habits, bosses, and your sync URL. Export a backup first if needed.
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <button class="btn" onclick="closeModal('resetModal')">CANCEL</button>
+        <button class="btn btn-coral" onclick="confirmResetAll()">WIPE ALL</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'questlog_16bit_rpg_v2';
+    const DAYS_LIST = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
+
+    const AVATARS = {
+      knight: { name: 'Knight', svg: `<svg viewBox="0 0 16 16" shape-rendering="crispEdges"><rect width="16" height="16" fill="#fde68a"/><rect x="4" y="2" width="8" height="6" fill="#94a3b8"/><rect x="5" y="4" width="6" height="2" fill="#111"/><rect x="6" y="4" width="1" height="1" fill="#38bdf8"/><rect x="9" y="4" width="1" height="1" fill="#38bdf8"/><rect x="3" y="8" width="10" height="6" fill="#64748b"/><rect x="6" y="9" width="4" height="4" fill="#facc15"/><rect x="4" y="14" width="3" height="2" fill="#334155"/><rect x="9" y="14" width="3" height="2" fill="#334155"/></svg>` },
+      hacker: { name: 'Hacker', svg: `<svg viewBox="0 0 16 16" shape-rendering="crispEdges"><rect width="16" height="16" fill="#1e293b"/><rect x="3" y="2" width="10" height="10" fill="#0f172a"/><rect x="4" y="4" width="8" height="5" fill="#111"/><rect x="5" y="6" width="2" height="1" fill="#4ade80"/><rect x="9" y="6" width="2" height="1" fill="#4ade80"/><rect x="4" y="11" width="8" height="5" fill="#334155"/></svg>` },
+      lifter: { name: 'Lifter', svg: `<svg viewBox="0 0 16 16" shape-rendering="crispEdges"><rect width="16" height="16" fill="#fed7aa"/><rect x="5" y="2" width="6" height="5" fill="#fdba74"/><rect x="5" y="2" width="6" height="2" fill="#111"/><rect x="6" y="5" width="1" height="1" fill="#111"/><rect x="9" y="5" width="1" height="1" fill="#111"/><rect x="3" y="7" width="10" height="6" fill="#ef4444"/><rect x="1" y="6" width="2" height="5" fill="#111"/><rect x="13" y="6" width="2" height="5" fill="#111"/><rect x="5" y="13" width="6" height="3" fill="#1e293b"/></svg>` },
+      boxer: { name: 'Boxer', svg: `<svg viewBox="0 0 16 16" shape-rendering="crispEdges"><rect width="16" height="16" fill="#dbeafe"/><rect x="5" y="2" width="6" height="5" fill="#fdba74"/><rect x="4" y="2" width="8" height="2" fill="#dc2626"/><rect x="6" y="5" width="1" height="1" fill="#111"/><rect x="9" y="5" width="1" height="1" fill="#111"/><rect x="4" y="7" width="8" height="6" fill="#2563eb"/><rect x="1" y="7" width="3" height="3" fill="#dc2626"/><rect x="12" y="7" width="3" height="3" fill="#dc2626"/><rect x="5" y="13" width="6" height="3" fill="#111"/></svg>` },
+      mage: { name: 'Mage', svg: `<svg viewBox="0 0 16 16" shape-rendering="crispEdges"><rect width="16" height="16" fill="#ede9fe"/><rect x="7" y="1" width="2" height="2" fill="#7c3aed"/><rect x="5" y="3" width="6" height="2" fill="#7c3aed"/><rect x="3" y="5" width="10" height="1" fill="#5b21b6"/><rect x="5" y="6" width="6" height="4" fill="#fde68a"/><rect x="6" y="7" width="1" height="1" fill="#111"/><rect x="9" y="7" width="1" height="1" fill="#111"/><rect x="4" y="10" width="8" height="6" fill="#6d28d9"/></svg>` },
+      monk: { name: 'Monk', svg: `<svg viewBox="0 0 16 16" shape-rendering="crispEdges"><rect width="16" height="16" fill="#fef3c7"/><rect x="5" y="2" width="6" height="5" fill="#fdba74"/><rect x="6" y="4" width="1" height="1" fill="#111"/><rect x="9" y="4" width="1" height="1" fill="#111"/><rect x="7" y="3" width="2" height="1" fill="#dc2626"/><rect x="4" y="7" width="8" height="7" fill="#ea580c"/><rect x="6" y="7" width="4" height="7" fill="#facc15"/><rect x="5" y="14" width="6" height="2" fill="#78350f"/></svg>` }
+    };
+
+    const BOSS_SPRITES = {
+      STUDY: `<svg viewBox="0 0 16 16" width="40" height="40" shape-rendering="crispEdges"><rect x="2" y="4" width="12" height="8" fill="#38bdf8"/><rect x="4" y="2" width="8" height="2" fill="#0284c7"/><rect x="4" y="6" width="2" height="2" fill="#111"/><rect x="10" y="6" width="2" height="2" fill="#111"/><rect x="5" y="10" width="6" height="1" fill="#111"/><rect x="3" y="12" width="3" height="2" fill="#facc15"/><rect x="10" y="12" width="3" height="2" fill="#facc15"/></svg>`,
+      HABITS: `<svg viewBox="0 0 16 16" width="40" height="40" shape-rendering="crispEdges"><rect x="3" y="2" width="10" height="11" fill="#64748b"/><rect x="5" y="5" width="2" height="2" fill="#a3e635"/><rect x="9" y="5" width="2" height="2" fill="#a3e635"/><rect x="1" y="5" width="2" height="6" fill="#334155"/><rect x="13" y="5" width="2" height="6" fill="#334155"/><rect x="4" y="13" width="3" height="3" fill="#1e293b"/><rect x="9" y="13" width="3" height="3" fill="#1e293b"/></svg>`,
+      WORK: `<svg viewBox="0 0 16 16" width="40" height="40" shape-rendering="crispEdges"><rect x="3" y="4" width="10" height="9" fill="#f97316"/><rect x="2" y="2" width="3" height="3" fill="#facc15"/><rect x="11" y="2" width="3" height="3" fill="#facc15"/><rect x="5" y="6" width="2" height="2" fill="#111"/><rect x="9" y="6" width="2" height="2" fill="#111"/><rect x="5" y="10" width="6" height="2" fill="#fef08a"/></svg>`
+    };
+
+    function getDefaultState() {
+      return {
+        hero: { name: 'HERO', title: 'Novice Adventurer', avatarKey: 'knight', customAvatar: null, level: 1, xp: 0, hp: 100, maxHp: 100, gold: 100, streak: 0, shields: 1, maxShields: 2 },
+        sync: { url: '', status: 'OFFLINE', lastSynced: null }, // OFFLINE | CONNECTED | SYNCING | ERROR
+        focus: { tier: 1, targetMinutes: 240, todayMinutes: 0, streakDays: 0, modeMinutes: 25, tag: 'Study', goldMultiplier: 1.0 },
+        chestClaimedToday: false,
+        stats: {
+          strength: { xp: 0, perk: 'Lv.5 → Iron Lifter title' },
+          knowledge: { xp: 0, perk: 'Lv.10 → +10% Study XP' },
+          focus: { xp: 0, perk: 'Lv.5 → Clean Focus Bonus' },
+          consistency: { xp: 0, perk: 'Lv.5 → Shield Forging Boost' }
+        },
+        bosses: [
+          { id: 'b-titan', name: 'The Cloud Titan', tag: 'STUDY', sub: 'ISC2 CCSP (Ch 12–24)', hp: 1300, maxHp: 1300, rewardXp: 500, rewardGold: 250, defeats: 0 },
+          { id: 'b-golem', name: 'Iron Golem', tag: 'HABITS', sub: 'Weekly Gym + Boxing', hp: 400, maxHp: 400, rewardXp: 180, rewardGold: 100, defeats: 0 },
+          { id: 'b-dragon', name: 'Q1 Audit Dragon', tag: 'WORK', sub: 'Work Milestones', hp: 500, maxHp: 500, rewardXp: 250, rewardGold: 150, defeats: 0 }
+        ],
+        quests: [
+          { id: 'q-1', taskId: null, listName: 'My List', title: 'CCSP Ch 13 Review', stat: 'knowledge', xp: 80, gold: 30, bossTag: 'STUDY', bossDmg: 100, done: false },
+          { id: 'q-2', taskId: null, listName: 'Work', title: 'Complete Q1 audit checklist', stat: 'focus', xp: 60, gold: 40, bossTag: 'WORK', bossDmg: 100, done: false }
+        ],
+        habits: [
+          { id: 'h-1', name: 'Workouts (PPL / Strength)', freqType: 'x_per_week', xPerWeek: 3, specificDays: [], stat: 'strength', xp: 50, gold: 15, streak: 0, done: false },
+          { id: 'h-2', name: 'Boxing Session', freqType: 'x_per_week', xPerWeek: 1, specificDays: [], stat: 'strength', xp: 45, gold: 15, streak: 0, done: false },
+          { id: 'h-3', name: 'Walking', freqType: 'daily', xPerWeek: 7, specificDays: [], stat: 'consistency', xp: 20, gold: 5, streak: 0, done: false },
+          { id: 'h-4', name: 'Watering Plants', freqType: 'daily', xPerWeek: 7, specificDays: [], stat: 'consistency', xp: 10, gold: 5, streak: 0, done: false }
+        ],
+        distractions: [
+          { id: 'd-1', name: 'Doomscrolling > 30m', xpPenalty: 25, goldPenalty: 15, resisted: 0, slipped: 0 },
+          { id: 'd-2', name: 'Late-night junk snack', xpPenalty: 20, goldPenalty: 10, resisted: 0, slipped: 0 }
+        ]
+      };
+    }
+
+    let state = loadState();
+    let timerInterval = null;
+    let timerSecondsLeft = state.focus.modeMinutes * 60;
+    let modalQuestList = 'My List';
+    let modalHabitFreq = 'daily';
+    let modalXPerWeek = 3;
+    let modalSelectedDays = ['MON', 'WED', 'FRI'];
+    let modalAvatarKey = state.hero.avatarKey;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? Object.assign(getDefaultState(), JSON.parse(raw)) : getDefaultState();
+      } catch {
+        return getDefaultState();
+      }
+    }
+
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+      catch { showToast('Storage full! Export JSON backup.'); }
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(window._toastT);
+      window._toastT = setTimeout(() => el.classList.remove('show'), 2600);
+    }
+
+    function spawnFloater(text, bg, color, event) {
+      const el = document.createElement('div');
+      el.className = 'floater';
+      el.textContent = text;
+      el.style.background = bg;
+      el.style.color = color || '#111';
+      const x = (event && event.clientX) ? event.clientX - 30 : window.innerWidth / 2 - 40;
+      const y = (event && event.clientY) ? event.clientY - 10 : 220;
+      el.style.left = Math.max(10, Math.min(window.innerWidth - 130, x)) + 'px';
+      el.style.top = Math.max(20, y) + 'px';
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 1000);
+    }
+
+    function xpNeededForLevel(lvl) { return lvl * 100; }
+
+    function grantReward(xp, gold, statKey, event) {
+      const finalGold = Math.round(gold * (state.focus.goldMultiplier || 1));
+      state.hero.xp += xp;
+      state.hero.gold += finalGold;
+      while (state.hero.xp >= xpNeededForLevel(state.hero.level)) {
+        state.hero.xp -= xpNeededForLevel(state.hero.level);
+        state.hero.level += 1;
+        state.hero.hp = state.hero.maxHp;
+        showToast(`LEVEL UP! NOW LV ${state.hero.level}!`);
+      }
+      if (statKey && state.stats[statKey]) {
+        state.stats[statKey].xp += Math.max(5, Math.round(xp * 0.6));
+      }
+      spawnFloater(`+${xp}XP +${finalGold}G`, '#a3e635', '#111', event);
+      saveState();
+      renderAll();
+    }
+
+    function damageBoss(tag, dmg) {
+      if (!dmg || dmg <= 0) return;
+      const boss = state.bosses.find(b => b.tag === tag);
+      if (!boss) return;
+      boss.hp = Math.max(0, boss.hp - dmg);
+      if (boss.hp === 0) {
+        boss.defeats += 1;
+        state.hero.xp += boss.rewardXp;
+        state.hero.gold += boss.rewardGold;
+        boss.hp = boss.maxHp;
+        showToast(`${boss.name.toUpperCase()} DEFEATED! +${boss.rewardXp}XP +${boss.rewardGold}G`);
+      }
+    }
+
+    /* Navigation & Modals */
+    function switchTab(tab) {
+      ['dashboard', 'map', 'armory'].forEach(t => {
+        document.getElementById('tab-' + t).classList.toggle('active', t === tab);
+        document.getElementById('nav-' + t).classList.toggle('active', t === tab);
+      });
+    }
+    function openModal(id) { document.getElementById(id).classList.add('open'); }
+    function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+    function openSyncDrawer() {
+      document.getElementById('syncUrlInput').value = state.sync.url || '';
+      document.getElementById('focusTargetInput').value = state.focus.targetMinutes;
+      document.getElementById('syncDrawer').classList.add('open');
+    }
+    function closeSyncDrawer() { document.getElementById('syncDrawer').classList.remove('open'); }
+
+    /* Hero Profile */
+    function openHeroModal() {
+      document.getElementById('editHeroName').value = state.hero.name;
+      document.getElementById('editHeroTitle').value = state.hero.title;
+      modalAvatarKey = state.hero.avatarKey;
+      renderAvatarPicker();
+      openModal('heroModal');
+    }
+    function renderAvatarPicker() {
+      document.getElementById('avatarPickerGrid').innerHTML = Object.keys(AVATARS).map(key => `
+        <div class="avatar-opt ${modalAvatarKey === key && !state.hero.customAvatar ? 'selected' : ''}" onclick="selectSvgAvatar('${key}')">
+          <div style="width:42px;height:42px;border:2px solid #111;border-radius:6px;overflow:hidden;">${AVATARS[key].svg}</div>
+          <span class="text-px-xs">${AVATARS[key].name}</span>
+        </div>
+      `).join('');
+    }
+    function selectSvgAvatar(key) { modalAvatarKey = key; state.hero.customAvatar = null; renderAvatarPicker(); }
+    function handleAvatarUpload(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => { state.hero.customAvatar = ev.target.result; renderAvatarPicker(); showToast('Image loaded! Tap SAVE HERO.'); };
+      reader.readAsDataURL(file);
+    }
+    function clearCustomAvatar() { state.hero.customAvatar = null; renderAvatarPicker(); }
+    function saveHeroProfile() {
+      state.hero.name = (document.getElementById('editHeroName').value || 'HERO').trim().toUpperCase();
+      state.hero.title = (document.getElementById('editHeroTitle').value || 'Adventurer').trim();
+      state.hero.avatarKey = modalAvatarKey;
+      saveState(); renderAll(); closeModal('heroModal'); showToast('Hero updated!');
+    }
+
+    /* Progressive Focus Engine */
+    function formatHm(mins) { return `${Math.floor(mins / 60)}h ${String(mins % 60).padStart(2, '0')}m`; }
+    function saveFocusTarget() {
+      const val = Math.max(20, parseInt(document.getElementById('focusTargetInput').value, 10) || 240);
+      state.focus.targetMinutes = val;
+      saveState(); renderAll(); showToast(`Daily focus target set to ${formatHm(val)}`);
+    }
+    function setFocusTag(tag) {
+      state.focus.tag = tag;
+      document.querySelectorAll('.tag-btn').forEach(b => b.classList.toggle('active', b.dataset.tag === tag));
+      saveState();
+    }
+    function setPomodoroMode(mins) {
+      if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+      state.focus.modeMinutes = mins;
+      timerSecondsLeft = mins * 60;
+      document.getElementById('timerToggleBtn').textContent = 'START';
+      document.getElementById('mode25Btn').classList.toggle('btn-amber', mins === 25);
+      document.getElementById('mode50Btn').classList.toggle('btn-amber', mins === 50);
+      renderTimerDisplay(); saveState();
+    }
+    function renderTimerDisplay() {
+      const m = Math.floor(timerSecondsLeft / 60), s = timerSecondsLeft % 60;
+      document.getElementById('timerDisplay').textContent = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+    function toggleTimer() {
+      const btn = document.getElementById('timerToggleBtn');
+      if (timerInterval) { clearInterval(timerInterval); timerInterval = null; btn.textContent = 'RESUME'; }
+      else {
+        btn.textContent = 'PAUSE';
+        timerInterval = setInterval(() => {
+          timerSecondsLeft -= 1; renderTimerDisplay();
+          if (timerSecondsLeft <= 0) { clearInterval(timerInterval); timerInterval = null; btn.textContent = 'START'; completePomodoroBlock(); }
+        }, 1000);
+      }
+    }
+    function resetTimer() {
+      if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+      timerSecondsLeft = state.focus.modeMinutes * 60;
+      document.getElementById('timerToggleBtn').textContent = 'START';
+      renderTimerDisplay();
+    }
+    function completePomodoroBlock() { addFocusMinutes(state.focus.modeMinutes); resetTimer(); }
+    function addFocusMinutes(mins) {
+      const f = state.focus;
+      const wasMet = f.todayMinutes >= f.targetMinutes;
+      f.todayMinutes += mins;
+      const statMap = { 'Study': 'knowledge', 'HTB Lab': 'focus', 'Work': 'consistency' };
+      grantReward(Math.round(mins * 0.8), Math.round(mins * 0.3), statMap[f.tag] || 'focus');
+      if (!wasMet && f.todayMinutes >= f.targetMinutes) {
+        f.streakDays += 1; state.hero.streak += 1;
+        grantReward(200, 40, 'focus');
+        showToast(`DAILY FOCUS GOAL HIT! Streak ${f.streakDays}/5`);
+        if (state.hero.streak > 0 && state.hero.streak % 7 === 0 && state.hero.shields < state.hero.maxShields) {
+          state.hero.shields += 1; showToast('7-DAY STREAK! +1 FREEZE SHIELD!');
+        }
+        if (f.streakDays >= 5) {
+          f.tier += 1; f.targetMinutes += 20; f.streakDays = 0;
+          f.goldMultiplier = Number((f.goldMultiplier + 0.25).toFixed(2));
+          grantReward(250, 75, 'focus');
+          showToast(`TIER UP! New target: ${formatHm(f.targetMinutes)} (${f.goldMultiplier}x Gold)`);
+        }
+      }
+      saveState(); renderAll();
+    }
+
+    /* Mystery Chest */
+    function isChestUnlocked() {
+      const allHabitsDone = state.habits.length > 0 && state.habits.every(h => h.done);
+      return allHabitsDone && state.focus.todayMinutes >= state.focus.targetMinutes;
+    }
+    function openMysteryChest(isDemo) {
+      if (state.chestClaimedToday && !isDemo) return showToast('Already claimed today!');
+      if (!isDemo && !isChestUnlocked()) return showToast('Clear all habits & focus goal (or tap DEMO OPEN)!');
+      if (!isDemo) state.chestClaimedToday = true;
+      const roll = Math.random();
+      let msg = '';
+      if (roll < 0.45) { const g = 50 + Math.floor(Math.random() * 51); state.hero.gold += g; msg = `Bonus Gold: +${g}G!`; }
+      else if (roll < 0.8) { state.hero.xp += 100; msg = `XP Boost Potion: +100 XP!`; }
+      else {
+        if (state.hero.shields < state.hero.maxShields) { state.hero.shields += 1; msg = `Rare Drop! +1 Streak Freeze Shield!`; }
+        else { state.hero.gold += 120; msg = `Shields full! Converted to +120G!`; }
+      }
+      document.getElementById('chestLootText').textContent = msg;
+      saveState(); renderAll(); openModal('chestModal');
+    }
+
+    /* Google Tasks Two-Way Sync */
+    function saveSyncUrl() {
+      state.sync.url = document.getElementById('syncUrlInput').value.trim();
+      state.sync.status = state.sync.url ? 'OFFLINE' : 'OFFLINE';
+      saveState(); renderAll(); showToast(state.sync.url ? 'URL saved! Tap SYNC NOW.' : 'URL cleared.');
+    }
+    function disconnectSync() {
+      state.sync.url = ''; state.sync.status = 'OFFLINE'; state.sync.lastSynced = null;
+      document.getElementById('syncUrlInput').value = '';
+      saveState(); renderAll(); showToast('Disconnected.');
+    }
+    async function syncFromGoogleTasks() {
+      if (!state.sync.url) return showToast('Paste your /exec Web App URL first!');
+      const btn = document.getElementById('syncNowBtn');
+      const old = btn.innerHTML;
+      btn.disabled = true; btn.innerHTML = `<span class="spinner"></span> SYNCING`;
+      state.sync.status = 'SYNCING'; renderAll();
+      try {
+        const res = await fetch(state.sync.url, { method: 'GET', redirect: 'follow' });
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error || 'Sync failed');
+        const lists = data.lists || {};
+        let added = 0;
+        Object.keys(lists).forEach(listName => {
+          (lists[listName].tasks || []).forEach(t => {
+            if (!state.quests.some(q => q.taskId === t.id)) {
+              state.quests.unshift({
+                id: 'gt-' + t.id, taskId: t.id, listName, title: t.title,
+                stat: listName === 'Work' ? 'focus' : 'knowledge',
+                xp: listName === 'Work' ? 60 : 80, gold: listName === 'Work' ? 40 : 25,
+                bossTag: listName === 'Work' ? 'WORK' : 'STUDY', bossDmg: 100, done: false
+              });
+              added++;
+            }
+          });
+        });
+        state.sync.status = 'CONNECTED';
+        state.sync.lastSynced = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        saveState(); renderAll(); showToast(`Synced! ${added} new task(s) pulled.`);
+      } catch (e) {
+        state.sync.status = 'ERROR'; saveState(); renderAll(); showToast('Sync failed. Check URL & deployment access.');
+      } finally {
+        btn.disabled = false; btn.innerHTML = old;
+      }
+    }
+    async function pushGoogleTaskAction(payload) {
+      if (!state.sync.url) return null;
+      try {
+        const res = await fetch(state.sync.url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          redirect: 'follow',
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (data && data.ok) { state.sync.status = 'CONNECTED'; saveState(); renderAll(); }
+        return data;
+      } catch {
+        state.sync.status = 'ERROR'; saveState(); renderAll(); return null;
+      }
+    }
+
+    /* Quests */
+    function openQuestModal() { document.getElementById('qTitle').value = ''; selectQuestList('My List'); openModal('questModal'); }
+    function selectQuestList(name) {
+      modalQuestList = name;
+      document.getElementById('qListMyBtn').classList.toggle('btn-sky', name === 'My List');
+      document.getElementById('qListWorkBtn').classList.toggle('btn-amber', name === 'Work');
+    }
+    async function createQuest() {
+      const title = document.getElementById('qTitle').value.trim();
+      if (!title) return showToast('Enter a quest title!');
+      const q = {
+        id: 'q-' + Date.now(), taskId: null, listName: modalQuestList, title,
+        stat: document.getElementById('qStat').value,
+        xp: Math.max(5, parseInt(document.getElementById('qXp').value, 10) || 60),
+        gold: Math.max(1, parseInt(document.getElementById('qGold').value, 10) || 25),
+        bossTag: modalQuestList === 'Work' ? 'WORK' : 'STUDY',
+        bossDmg: Math.max(0, parseInt(document.getElementById('qBossDmg').value, 10) || 100),
+        done: false
+      };
+      state.quests.unshift(q); saveState(); renderAll(); closeModal('questModal');
+      if (state.sync.url) {
+        const resp = await pushGoogleTaskAction({ action: 'create', listName: q.listName, title: q.title });
+        if (resp && resp.ok && resp.task && resp.task.id) {
+          q.taskId = resp.task.id; saveState(); renderAll(); showToast('Quest pushed to Google Tasks!');
+        }
+      } else { showToast('Quest added locally!'); }
+    }
+    function toggleQuest(id, event) {
+      const q = state.quests.find(x => x.id === id);
+      if (!q) return;
+      q.done = !q.done;
+      if (q.done) {
+        grantReward(q.xp, q.gold, q.stat, event);
+        damageBoss(q.bossTag, q.bossDmg);
+        if (q.taskId && state.sync.url) {
+          pushGoogleTaskAction({ action: 'complete', listName: q.listName, taskId: q.taskId });
+        }
+      }
+      saveState(); renderAll();
+    }
+    function deleteQuest(id) { state.quests = state.quests.filter(q => q.id !== id); saveState(); renderAll(); }
+
+    /* Habits */
+    function openHabitModal() { document.getElementById('hName').value = ''; setHabitFreqType('daily'); renderDayChips(); openModal('habitModal'); }
+    function setHabitFreqType(type) {
+      modalHabitFreq = type;
+      document.getElementById('freqDailyBtn').classList.toggle('btn-sky', type === 'daily');
+      document.getElementById('freqXBtn').classList.toggle('btn-sky', type === 'x_per_week');
+      document.getElementById('freqSpecBtn').classList.toggle('btn-sky', type === 'specific');
+      document.getElementById('freqXBox').style.display = type === 'x_per_week' ? 'flex' : 'none';
+      document.getElementById('freqSpecBox').style.display = type === 'specific' ? 'block' : 'none';
+    }
+    function stepXPerWeek(d) { modalXPerWeek = Math.min(6, Math.max(1, modalXPerWeek + d)); document.getElementById('xPerWeekVal').textContent = modalXPerWeek; }
+    function renderDayChips() {
+      document.getElementById('dayChipRow').innerHTML = DAYS_LIST.map(d =>
+        `<button type="button" class="day-chip ${modalSelectedDays.includes(d) ? 'selected' : ''}" onclick="toggleModalDay('${d}')">${d}</button>`
+      ).join('');
+    }
+    function toggleModalDay(d) {
+      modalSelectedDays = modalSelectedDays.includes(d) ? modalSelectedDays.filter(x => x !== d) : [...modalSelectedDays, d];
+      renderDayChips();
+    }
+    function createHabit() {
+      const name = document.getElementById('hName').value.trim();
+      if (!name) return showToast('Enter a habit name!');
+      state.habits.push({
+        id: 'h-' + Date.now(), name, freqType: modalHabitFreq, xPerWeek: modalXPerWeek, specificDays: [...modalSelectedDays],
+        stat: document.getElementById('hStat').value,
+        xp: Math.max(5, parseInt(document.getElementById('hXp').value, 10) || 25),
+        gold: Math.max(1, parseInt(document.getElementById('hGold').value, 10) || 10),
+        streak: 0, done: false
+      });
+      saveState(); renderAll(); closeModal('habitModal'); showToast('Habit added!');
+    }
+    function habitScheduleLabel(h) {
+      if (h.freqType === 'daily') return 'DAILY';
+      if (h.freqType === 'x_per_week') return `${h.xPerWeek}×/WK`;
+      return (h.specificDays && h.specificDays.length) ? h.specificDays.join('·') : 'CUSTOM';
+    }
+    function toggleHabit(id, event) {
+      const h = state.habits.find(x => x.id === id);
+      if (!h) return;
+      h.done = !h.done;
+      if (h.done) {
+        h.streak += 1; grantReward(h.xp, h.gold, h.stat, event);
+        if (h.stat === 'strength') damageBoss('HABITS', 100);
+      } else { h.streak = Math.max(0, h.streak - 1); }
+      saveState(); renderAll();
+    }
+    function deleteHabit(id) { state.habits = state.habits.filter(h => h.id !== id); saveState(); renderAll(); }
+
+    /* Temptations */
+    function openDistractionModal() { document.getElementById('dName').value = ''; openModal('distractionModal'); }
+    function createDistraction() {
+      const name = document.getElementById('dName').value.trim();
+      if (!name) return showToast('Enter a distraction!');
+      state.distractions.push({
+        id: 'd-' + Date.now(), name,
+        xpPenalty: Math.max(5, parseInt(document.getElementById('dXp').value, 10) || 25),
+        goldPenalty: Math.max(1, parseInt(document.getElementById('dGold').value, 10) || 15),
+        resisted: 0, slipped: 0
+      });
+      saveState(); renderAll(); closeModal('distractionModal'); showToast('Distraction added.');
+    }
+    function resistDistraction(id, event) {
+      const d = state.distractions.find(x => x.id === id);
+      if (!d) return;
+      d.resisted += 1; spawnFloater('RESISTED!', '#a3e635', '#111', event); saveState(); renderAll();
+    }
+    function slipDistraction(id, event) {
+      const d = state.distractions.find(x => x.id === id);
+      if (!d) return;
+      d.slipped += 1;
+      state.hero.xp = Math.max(0, state.hero.xp - d.xpPenalty);
+      state.hero.gold = Math.max(0, state.hero.gold - d.goldPenalty);
+      const shell = document.getElementById('appShell');
+      shell.classList.remove('shake'); void shell.offsetWidth; shell.classList.add('shake');
+      spawnFloater(`-${d.xpPenalty}XP -${d.goldPenalty}G`, '#fb7185', '#111', event);
+      saveState(); renderAll();
+    }
+    function deleteDistraction(id) { state.distractions = state.distractions.filter(d => d.id !== id); saveState(); renderAll(); }
+
+    /* Shields & Backup */
+    function useShield() {
+      if (state.hero.shields <= 0) return showToast('No shields left!');
+      state.hero.shields -= 1; showToast('Streak Freeze Shield active!'); saveState(); renderAll();
+    }
+    function addDemoShield() {
+      if (state.hero.shields >= state.hero.maxShields) return showToast('Max shields held (2/2)!');
+      state.hero.shields += 1; showToast('+1 Demo Shield!'); saveState(); renderAll();
+    }
+    function exportBackup() {
+      const dateStr = new Date().toISOString().slice(0, 10);
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob); a.download = `rpg-backup-${dateStr}.json`; a.click();
+      URL.revokeObjectURL(a.href); showToast('Backup exported!');
+    }
+    function importBackup(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          if (!parsed.hero || !parsed.focus) throw new Error('Invalid');
+          state = Object.assign(getDefaultState(), parsed);
+          saveState(); renderAll(); showToast('Backup restored!');
+        } catch { showToast('Invalid JSON backup file.'); }
+      };
+      reader.readAsText(file);
+    }
+    function confirmResetAll() { state = getDefaultState(); saveState(); renderAll(); closeModal('resetModal'); showToast('All data wiped.'); }
+
+    /* Render */
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, s => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[s]));
+    }
+
+    function renderAll() {
+      const h = state.hero;
+      document.getElementById('heroNameDisplay').textContent = h.name;
+      document.getElementById('heroTitleDisplay').textContent = h.title;
+      document.getElementById('heroLevelDisplay').textContent = h.level;
+      document.getElementById('goldDisplay').textContent = h.gold;
+      document.getElementById('streakDisplay').textContent = h.streak;
+      document.getElementById('shieldDisplay').textContent = `🛡 ${h.shields}/${h.maxShields}`;
+      document.getElementById('armoryShieldBadge').textContent = `${h.shields} / ${h.maxShields} HELD`;
+
+      const needed = xpNeededForLevel(h.level);
+      document.getElementById('hpText').textContent = `${h.hp}/${h.maxHp}`;
+      document.getElementById('hpBar').style.width = `${(h.hp / h.maxHp) * 100}%`;
+      document.getElementById('xpText').textContent = `${h.xp}/${needed}`;
+      document.getElementById('xpBar').style.width = `${Math.min(100, (h.xp / needed) * 100)}%`;
+
+      document.getElementById('heroAvatarDisplay').innerHTML = h.customAvatar
+        ? `<img src="${h.customAvatar}" alt="Hero" />`
+        : (AVATARS[h.avatarKey] || AVATARS.knight).svg;
+
+      // Sync badges
+      const sColors = { OFFLINE: '#eee', CONNECTED: '#a3e635', SYNCING: '#facc15', ERROR: '#fb7185' };
+      const p = document.getElementById('syncStatusPill');
+      p.textContent = state.sync.status; p.style.background = sColors[state.sync.status] || '#eee';
+      const db = document.getElementById('drawerSyncBadge');
+      db.textContent = state.sync.status; db.style.background = sColors[state.sync.status] || '#eee';
+      document.getElementById('drawerLastSynced').textContent = `Last synced: ${state.sync.lastSynced || 'Never'}`;
+
+      // Focus Engine
+      const f = state.focus;
+      document.getElementById('focusTierBadge').textContent = `TIER ${f.tier} · ${formatHm(f.targetMinutes).toUpperCase()}`;
+      document.getElementById('focusMilestoneText').textContent =
+        `5-Day Streak at ${formatHm(f.targetMinutes)} → Level Up to ${formatHm(f.targetMinutes + 20)} (+250 XP & ${(f.goldMultiplier + 0.25).toFixed(2)}x Gold!)`;
+      document.getElementById('focusPipRow').innerHTML = [0,1,2,3,4].map(i => `<div class="pip ${i < f.streakDays ? 'filled' : ''}"></div>`).join('') + `<span class="text-px-xs" style="margin-left:4px;">${f.streakDays}/5</span>`;
+      const pct = Math.min(100, Math.round((f.todayMinutes / f.targetMinutes) * 100));
+      document.getElementById('focusTodayLabel').textContent = `TODAY: ${formatHm(f.todayMinutes)} / ${formatHm(f.targetMinutes)}`;
+      document.getElementById('focusPctLabel').textContent = `${pct}%`;
+      document.getElementById('focusProgressBar').style.width = `${pct}%`;
+
+      // Chest
+      const ci = document.getElementById('chestIcon');
+      const cb = document.getElementById('openChestBtn');
+      const unlocked = isChestUnlocked();
+      if (state.chestClaimedToday) {
+        ci.classList.remove('chest-ready'); ci.textContent = '📭';
+        document.getElementById('chestStatusText').textContent = 'Claimed today! Come back tomorrow.';
+        cb.textContent = 'CLAIMED'; cb.disabled = true;
+      } else if (unlocked) {
+        ci.classList.add('chest-ready'); ci.textContent = '🎁';
+        document.getElementById('chestStatusText').textContent = 'UNLOCKED! Tap to roll your daily loot.';
+        cb.textContent = 'OPEN CHEST'; cb.disabled = false;
+      } else {
+        ci.classList.remove('chest-ready'); ci.textContent = '🔒';
+        document.getElementById('chestStatusText').textContent = 'Clear habits & focus target to unlock (or Demo Open).';
+        cb.textContent = 'LOCKED'; cb.disabled = true;
+      }
+
+      // Quests
+      document.getElementById('questList').innerHTML = state.quests.length === 0
+        ? `<div class="text-xs" style="opacity:0.7;font-weight:600;">No quests yet. Tap + NEW QUEST!</div>`
+        : state.quests.map(q => `
+          <div class="item-row ${q.done ? 'done' : ''}">
+            <button class="check-btn ${q.done ? 'checked' : ''}" onclick="toggleQuest('${q.id}', event)">${q.done ? '✓' : ''}</button>
+            <div class="item-body">
+              <div class="item-title">${escapeHtml(q.title)}</div>
+              <div class="item-badges">
+                <span class="pill" style="background:${q.listName === 'Work' ? 'var(--amber)' : 'var(--sky)'};">${q.listName.toUpperCase()}</span>
+                <span class="pill">+${q.xp}XP</span>
+                <span class="pill">+${q.gold}G</span>
+                ${q.taskId ? `<span class="pill" style="background:var(--lime);">SYNCED</span>` : ''}
+              </div>
+            </div>
+            <button class="del-btn" onclick="deleteQuest('${q.id}')">×</button>
+          </div>`).join('');
+
+      // Habits
+      document.getElementById('habitList').innerHTML = state.habits.length === 0
+        ? `<div class="text-xs" style="opacity:0.7;font-weight:600;">No habits yet.</div>`
+        : state.habits.map(hb => `
+          <div class="item-row ${hb.done ? 'done' : ''}">
+            <button class="check-btn ${hb.done ? 'checked' : ''}" onclick="toggleHabit('${hb.id}', event)">${hb.done ? '✓' : ''}</button>
+            <div class="item-body">
+              <div class="item-title">${escapeHtml(hb.name)}</div>
+              <div class="item-badges">
+                <span class="pill" style="background:var(--purple);">${habitScheduleLabel(hb)}</span>
+                <span class="pill">🔥 ${hb.streak}</span>
+                <span class="pill">+${hb.xp}XP</span>
+              </div>
+            </div>
+            <button class="del-btn" onclick="deleteHabit('${hb.id}')">×</button>
+          </div>`).join('');
+
+      // Temptations
+      document.getElementById('distractionList').innerHTML = state.distractions.length === 0
+        ? `<div class="text-xs" style="opacity:0.7;font-weight:600;">No distractions tracked.</div>`
+        : state.distractions.map(d => `
+          <div class="item-row" style="flex-direction:column;background:var(--surface);">
+            <div style="display:flex;align-items:center;justify-content:space-between;width:100%;gap:8px;">
+              <div>
+                <div class="item-title" style="margin-bottom:2px;">${escapeHtml(d.name)}</div>
+                <div class="item-badges">
+                  <span class="pill" style="background:var(--danger-bg);">-${d.xpPenalty}XP / -${d.goldPenalty}G</span>
+                  <span class="pill">✓ ${d.resisted}</span>
+                  <span class="pill">✕ ${d.slipped}</span>
+                </div>
+              </div>
+              <button class="del-btn" onclick="deleteDistraction('${d.id}')">×</button>
+            </div>
+            <div class="temptation-actions">
+              <button class="btn btn-lime" onclick="resistDistraction('${d.id}', event)">RESISTED</button>
+              <button class="btn btn-coral" onclick="slipDistraction('${d.id}', event)">SLIPPED</button>
+            </div>
+          </div>`).join('');
+
+      // Bosses
+      const tagColor = { STUDY: 'var(--sky)', HABITS: 'var(--lime)', WORK: 'var(--amber)' };
+      document.getElementById('bossList').innerHTML = state.bosses.map(b => {
+        const bpct = Math.max(0, Math.round((b.hp / b.maxHp) * 100));
+        return `
+          <div class="card">
+            <div class="boss-header">
+              <div class="boss-sprite">${BOSS_SPRITES[b.tag] || BOSS_SPRITES.STUDY}</div>
+              <div style="flex:1;min-width:0;">
+                <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:4px;">
+                  <span class="text-px-xs">${b.name}</span>
+                  <span class="pill" style="background:${tagColor[b.tag] || '#eee'};">${b.tag}</span>
+                </div>
+                <div class="text-xs" style="font-weight:700;opacity:0.8;">${b.sub} · Defeated: ${b.defeats}</div>
+              </div>
+            </div>
+            <div class="bar-label"><span>HP</span><span>${b.hp} / ${b.maxHp}</span></div>
+            <div class="bar-wrap" style="height:14px;margin-bottom:8px;">
+              <div class="bar-fill" style="width:${bpct}%;background:var(--coral);"></div>
+            </div>
+            <div class="text-xs" style="font-weight:700;">Defeat Reward: +${b.rewardXp} XP · +${b.rewardGold} Gold</div>
+          </div>`;
+      }).join('');
+
+      // Skill Trees
+      const sc = { strength: 'var(--coral)', knowledge: 'var(--sky)', focus: 'var(--amber)', consistency: 'var(--lime)' };
+      document.getElementById('skillTreeList').innerHTML = Object.keys(state.stats).map(key => {
+        const st = state.stats[key];
+        const lvl = Math.floor(st.xp / 100) + 1;
+        const prog = st.xp % 100;
+        return `
+          <div style="margin-bottom:12px;">
+            <div class="bar-label"><span>${key.toUpperCase()} LV.${lvl}</span><span>${prog}/100 XP</span></div>
+            <div class="bar-wrap" style="height:12px;margin-bottom:4px;">
+              <div class="bar-fill" style="width:${prog}%;background:${sc[key]};"></div>
+            </div>
+            <div class="text-xs" style="font-weight:600;opacity:0.75;">${st.perk}</div>
+          </div>`;
+      }).join('');
+    }
+
+    window.addEventListener('DOMContentLoaded', () => { renderTimerDisplay(); renderAll(); });
+  </script>
+</body>
+</html>
