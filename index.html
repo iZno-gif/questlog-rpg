@@ -773,7 +773,10 @@
           { id: 'b-golem', name: 'Iron Golem', tag: 'HABITS', sub: 'Weekly Gym + Boxing', hp: 400, maxHp: 400, rewardXp: 180, rewardGold: 100, defeats: 0 },
           { id: 'b-dragon', name: 'Q1 Audit Dragon', tag: 'WORK', sub: 'Work Milestones', hp: 500, maxHp: 500, rewardXp: 250, rewardGold: 150, defeats: 0 }
         ],
-        quests: [],
+        quests: [
+          { id: 'q-1', taskId: null, listName: 'My List', title: 'CCSP Ch 13 Review', stat: 'knowledge', xp: 80, gold: 30, bossTag: 'STUDY', bossDmg: 100, done: false },
+          { id: 'q-2', taskId: null, listName: 'Work', title: 'Complete Q1 audit checklist', stat: 'focus', xp: 60, gold: 40, bossTag: 'WORK', bossDmg: 100, done: false }
+        ],
         habits: [
           { id: 'h-1', name: 'Workouts (PPL / Strength)', freqType: 'x_per_week', xPerWeek: 3, specificDays: [], stat: 'strength', xp: 50, gold: 15, streak: 0, done: false },
           { id: 'h-2', name: 'Boxing Session', freqType: 'x_per_week', xPerWeek: 1, specificDays: [], stat: 'strength', xp: 45, gold: 15, streak: 0, done: false },
@@ -1012,56 +1015,6 @@
       document.getElementById('syncUrlInput').value = '';
       saveState(); renderAll(); showToast('Disconnected.');
     }
-    function fetchJsonp(url, timeoutMs = 10000) {
-      return new Promise((resolve, reject) => {
-        const cbName = '__gtCb_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
-        let script = null;
-        let timer = null;
-        let settled = false;
-
-        const cleanup = () => {
-          if (timer) { clearTimeout(timer); timer = null; }
-          try { delete window[cbName]; } catch { window[cbName] = undefined; }
-          if (script && script.parentNode) script.parentNode.removeChild(script);
-        };
-
-        let requestUrl;
-        try {
-          const parsed = new URL(url);
-          parsed.searchParams.set('callback', cbName);
-          parsed.searchParams.set('_', Date.now());
-          requestUrl = parsed.toString();
-        } catch (err) {
-          return reject(new Error('Invalid /exec URL'));
-        }
-
-        window[cbName] = (payload) => {
-          if (settled) return;
-          settled = true;
-          cleanup();
-          resolve(payload);
-        };
-
-        script = document.createElement('script');
-        script.async = true;
-        script.src = requestUrl;
-        script.onerror = () => {
-          if (settled) return;
-          settled = true;
-          cleanup();
-          reject(new Error('Blocked by browser or bad /exec URL'));
-        };
-
-        timer = setTimeout(() => {
-          if (settled) return;
-          settled = true;
-          cleanup();
-          reject(new Error('JSONP timeout — check deployment access & Code.gs'));
-        }, timeoutMs);
-
-        document.head.appendChild(script);
-      });
-    }
     async function syncFromGoogleTasks() {
       if (!state.sync.url) return showToast('Paste your /exec Web App URL first!');
       const btn = document.getElementById('syncNowBtn');
@@ -1069,38 +1022,36 @@
       btn.disabled = true; btn.innerHTML = `<span class="spinner"></span> SYNCING`;
       state.sync.status = 'SYNCING'; renderAll();
       try {
-        let data;
-        try {
-          data = await fetchJsonp(state.sync.url, 10000);
-        } catch (jsonpErr) {
-          // Fallback to fetch only if Apps Script does not support JSONP callback
-          try {
-            const res = await fetch(state.sync.url, { method: 'GET', redirect: 'follow' });
-            data = await res.json();
-          } catch {
-            throw jsonpErr;
+        // Use JSONP directly to completely bypass Google Apps Script CORS blocks
+        const data = await new Promise((resolve, reject) => {
+          const cbName = '__gtCb_' + Date.now();
+          const script = document.createElement('script');
+          const timer = setTimeout(() => {
+            cleanup();
+            reject(new Error('JSONP timeout — check deployment access & Code.gs'));
+          }, 10000);
+          function cleanup() {
+            clearTimeout(timer);
+            delete window[cbName];
+            script.remove();
           }
-        }
+          window[cbName] = (payload) => { cleanup(); resolve(payload); };
+          script.onerror = () => { cleanup(); reject(new Error('Blocked by browser or bad /exec URL')); };
+          const sep = state.sync.url.includes('?') ? '&' : '?';
+          script.src = `${state.sync.url}${sep}callback=${cbName}`;
+          document.head.appendChild(script);
+        });
         if (!data || !data.ok) throw new Error((data && data.error) || 'Sync failed');
         const lists = data.lists || {};
         let added = 0;
         Object.keys(lists).forEach(listName => {
-          const entry = lists[listName];
-          const tasks = Array.isArray(entry) ? entry : (entry && Array.isArray(entry.tasks) ? entry.tasks : []);
-          tasks.forEach(t => {
-            if (!t || !t.id) return;
+          (lists[listName].tasks || []).forEach(t => {
             if (!state.quests.some(q => q.taskId === t.id)) {
               state.quests.unshift({
-                id: 'gt-' + t.id,
-                taskId: t.id,
-                listName,
-                title: t.title || 'Untitled Quest',
-                stat: 'knowledge',
-                xp: 60,
-                gold: 25,
-                bossTag: 'STUDY',
-                bossDmg: 100,
-                done: false
+                id: 'gt-' + t.id, taskId: t.id, listName, title: t.title,
+                stat: listName === 'Work' ? 'focus' : 'knowledge',
+                xp: listName === 'Work' ? 60 : 80, gold: listName === 'Work' ? 40 : 25,
+                bossTag: listName === 'Work' ? 'WORK' : 'STUDY', bossDmg: 100, done: false
               });
               added++;
             }
@@ -1358,7 +1309,7 @@
             <div class="item-body">
               <div class="item-title">${escapeHtml(q.title)}</div>
               <div class="item-badges">
-                <span class="pill" style="background:var(--sky);">${escapeHtml((q.listName || 'TASKS').toUpperCase())}</span>
+                <span class="pill" style="background:${q.listName === 'Work' ? 'var(--amber)' : 'var(--sky)'};">${q.listName.toUpperCase()}</span>
                 <span class="pill">+${q.xp}XP</span>
                 <span class="pill">+${q.gold}G</span>
                 ${q.taskId ? `<span class="pill" style="background:var(--lime);">SYNCED</span>` : ''}
